@@ -90,7 +90,9 @@ test.describe('F08 accesibilidad', () => {
     await stepBtn(page).click()
     expect(await axe(page), 'pantalla principal').toEqual([])
     await page.getByRole('tab', { name: 'Inspector' }).click()
-    await expect(page.getByText(/^Encapsulación:/)).toBeVisible() // the inspector loads on demand
+    // the inspector loads on demand. Wait with plain JS, not getByText: in Firefox, Playwright's text
+    // locator on this page after an axe scan crashes the content process (SIGSEGV), a browser bug
+    await page.waitForFunction(() => document.body.textContent?.includes('Encapsulación:'))
     expect(await axe(page), 'inspector').toEqual([])
     await page.getByRole('tab', { name: 'Quiz' }).click()
     expect(await axe(page), 'quiz').toEqual([])
