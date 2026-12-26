@@ -84,3 +84,7 @@ Los colores de cada tipo de paquete usan tonos más oscuros en el tema claro, co
 npm run build
 npx wrangler deploy
 ```
+
+## Licencia
+
+© 2026 David Zabala. Publicado bajo licencia [MIT](LICENSE).
