@@ -1,6 +1,6 @@
 # Plan de pruebas · Protocolos de Red
 
-No existe `replica/recon.md`, así que los flujos salen de la propia app. Las pruebas se ejecutan contra el clon en local (`npm run e2e`), nunca contra el original. Cada caso se ejecuta en escritorio (1440×900) y en móvil (Pixel 7). En todos los specs una prueba falla si hay un error en la consola, una excepción en la página o una respuesta 5xx.
+No existe `replica/recon.md`, así que los flujos salen de la propia app. Las pruebas se ejecutan contra esta app en local (`npm run e2e`), nunca contra el original. Cada caso se ejecuta en escritorio (1440×900) y en móvil (Pixel 7). En todos los specs una prueba falla si hay un error en la consola, una excepción en la página o una respuesta 5xx.
 
 No aplican: contraseñas, pagos, sesiones, datos de otros usuarios ni zonas horarias, porque la app no tiene cuentas ni servidor.
 

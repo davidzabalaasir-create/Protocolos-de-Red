@@ -1,6 +1,6 @@
 # Paridad con Protocol Explorer
 
-Fecha: 2026-11-11 · Original: https://protocol-explorer-alpha.vercel.app/ · Clon: https://protocolos-de-red-eight.vercel.app/
+Fecha: 2026-11-11 · Original: https://protocol-explorer-alpha.vercel.app/ · Esta app: https://protocolos-de-red-eight.vercel.app/
 
 ## Puntuación
 
@@ -16,20 +16,20 @@ Fecha: 2026-11-11 · Original: https://protocol-explorer-alpha.vercel.app/ · Cl
 - Las ilustraciones isométricas, que son la imagen propia del original.
 - Más idiomas y escritura de derecha a izquierda: decisión del propietario, la web es solo en español e inglés (ambos completos).
 
-## Lo que el clon hace y el original no
+## Lo que esta app hace y el original no
 
 Quiz por protocolo, descarga de cada lección en `.pcapng`, recorrido guiado, 62 lecciones frente a 39 (23 protocolos que el original no tiene), 1 045 pruebas unitarias y 68 casos e2e.
 
 ## Diferencias de comportamiento
 
-| Flujo | Original | Clon | Decisión |
+| Flujo | Original | Esta app | Decisión |
 |---|---|---|---|
 | Abrir una lección | Primer plano del cliente; los equipos aparecen al avanzar | Igual | Mantener |
 | Etapas | Etapas escritas a mano con su ficha | Etapas calculadas de los paquetes, con ficha (objetivo, paquetes, duración, protocolos, equipos) | Mantener |
 | Velocidad | Menú desplegable | Tres botones (0,5×, 1×, 2×) | Mantener: un clic menos |
 | Lista de protocolos | Barra lateral fija, recordada | Barra fija desde 1280 px, plegable y recordada; panel desplegable en pantallas estrechas | Hecho |
 | Preferencias | Recuerda tema, idioma, vista, velocidad, lista y foco | Lo mismo, más el progreso del quiz | Hecho |
-| Comprobar lo aprendido | No existe | Quiz con explicación | Ventaja del clon |
+| Comprobar lo aprendido | No existe | Quiz con explicación | Ventaja de esta app |
 
 ## Pruebas
 
