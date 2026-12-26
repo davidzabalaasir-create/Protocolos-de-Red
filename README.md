@@ -4,6 +4,8 @@ Explorador interactivo de protocolos de red: mira cómo viajan los paquetes de *
 
 **🌐 En vivo: https://protocolos-de-red-eight.vercel.app** (Vercel) · https://protocolos-de-red.david-zabala-asir.workers.dev (Cloudflare)
 
+![Lección de HTTP: lista de protocolos, diagrama de red y resumen](.github/captura.webp)
+
 **Diseñado por David.** Interfaz inspirada en [Protocol Explorer](https://protocol-explorer-alpha.vercel.app/), reconstruida desde cero con React + Tailwind CSS y contenido propio en español.
 
 ## Protocolos

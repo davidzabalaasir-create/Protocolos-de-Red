@@ -1,7 +1,7 @@
 # Recon map: Protocol Explorer (web)
 
 Scope: la transición del panel del diagrama (parte derecha del vídeo): cómo aparece cada equipo, cómo se mueve la cámara y cómo viaja cada paquete.
-For: Protocolos de Red, el clon de David (español e inglés).
+For: Protocolos de Red, la app de David (español e inglés).
 Date: 2026-11-11
 
 ## Sources
