@@ -58,13 +58,15 @@ export const REF_TABLES: RefTable[] = [
     rows: [
       { c: ['Conectada', '0'] },
       { c: ['Estática', '1'] },
+      { c: ['EIGRP (resumen)', '5'], lesson: 'eigrp' },
       { c: ['eBGP', '20'], lesson: 'bgp' },
-      { c: ['EIGRP (interna)', '90'] },
+      { c: ['EIGRP (interna)', '90'], lesson: 'eigrp' },
       { c: ['OSPF', '110'], lesson: 'ospf' },
       { c: ['IS-IS', '115'] },
       { c: ['RIPv2', '120'], lesson: 'rip' },
-      { c: ['EIGRP (externa)', '170'] },
-      { c: ['iBGP', '200'] },
+      { c: ['ODR', '160'] },
+      { c: ['EIGRP (externa)', '170'], lesson: 'eigrp' },
+      { c: ['iBGP', '200'], lesson: 'bgp' },
       { c: ['Desconocida (no se instala)', '255'] },
     ],
     note: 'Gana la ruta más específica (prefijo más largo); a igual prefijo, la de menor distancia administrativa; a igual distancia, la de menor métrica.',
@@ -139,7 +141,7 @@ export const REF_TABLES: RefTable[] = [
       { c: ['50', 'ESP (IPsec)', 'Protocolo IP'], lesson: 'ipsec' },
       { c: ['51', 'AH (IPsec)', 'Protocolo IP'] },
       { c: ['58', 'ICMPv6', 'Protocolo IP'] },
-      { c: ['88', 'EIGRP', 'Protocolo IP'] },
+      { c: ['88', 'EIGRP', 'Protocolo IP'], lesson: 'eigrp' },
       { c: ['89', 'OSPF', 'Protocolo IP'], lesson: 'ospf' },
       { c: ['112', 'VRRP', 'Protocolo IP'], lesson: 'vrrp' },
     ],
@@ -154,7 +156,7 @@ export const REF_TABLES: RefTable[] = [
       { c: ['STP (coste clásico)', '10 M = 100 · 100 M = 19 · 1 G = 4 · 10 G = 2'] },
       { c: ['OSPF', 'hello 10 s · dead 40 s (redes broadcast)'], lesson: 'ospf' },
       { c: ['OSPF (coste)', '100 Mb/s de referencia ÷ ancho de banda'] },
-      { c: ['EIGRP', 'hello 5 s · hold 15 s'] },
+      { c: ['EIGRP', 'hello 5 s · hold 15 s'], lesson: 'eigrp' },
       { c: ['HSRP', 'hello 3 s · hold 10 s · prioridad 100'], lesson: 'hsrp' },
       { c: ['VRRP', 'anuncio 1 s · prioridad 100'], lesson: 'vrrp' },
       { c: ['RIPv2', 'actualización 30 s · invalid 180 s'], lesson: 'rip' },
@@ -170,7 +172,7 @@ export const REF_TABLES: RefTable[] = [
       { c: ['224.0.0.5', 'OSPF (todos)'], lesson: 'ospf' },
       { c: ['224.0.0.6', 'OSPF (DR y BDR)'] },
       { c: ['224.0.0.9', 'RIPv2'], lesson: 'rip' },
-      { c: ['224.0.0.10', 'EIGRP'] },
+      { c: ['224.0.0.10', 'EIGRP'], lesson: 'eigrp' },
       { c: ['224.0.0.13', 'PIM'] },
       { c: ['224.0.0.18', 'VRRP'], lesson: 'vrrp' },
       { c: ['224.0.0.251', 'mDNS'], lesson: 'mdns' },
@@ -239,6 +241,80 @@ export const REF_TABLES: RefTable[] = [
     ],
     note: 'Canales sin solape en 2,4 GHz: 1, 6 y 11.',
   },
+  // routing (explained in /enrutamiento/)
+  {
+    id: 'igp',
+    title: 'Protocolos de enrutamiento',
+    cols: ['Protocolo', 'Tipo', 'Métrica', 'Algoritmo', 'Transporte'],
+    rows: [
+      { c: ['RIPv2', 'Vector distancia', 'Saltos (máximo 15)', 'Bellman-Ford', 'UDP 520'], lesson: 'rip' },
+      { c: ['EIGRP', 'Vector distancia avanzado', 'Ancho de banda y retardo', 'DUAL', 'IP 88'], lesson: 'eigrp' },
+      { c: ['OSPF', 'Estado de enlace', 'Coste', 'Dijkstra (SPF)', 'IP 89'], lesson: 'ospf' },
+      { c: ['IS-IS', 'Estado de enlace', 'Coste (10 por enlace)', 'Dijkstra (SPF)', 'Capa 2, sin IP'] },
+      { c: ['BGP', 'Vector de caminos', 'Atributos (AS_PATH…)', 'Mejor camino', 'TCP 179'], lesson: 'bgp' },
+    ],
+  },
+  {
+    id: 'ospfestados',
+    title: 'Estados de vecino OSPF',
+    cols: ['Estado', 'Qué ocurre'],
+    rows: [
+      { c: ['Down', 'No se ha recibido ningún Hello'], lesson: 'ospf' },
+      { c: ['Init', 'Se oye al vecino, pero él aún no me ve'] },
+      { c: ['2-Way', 'Los dos se ven; se eligen DR y BDR'] },
+      { c: ['ExStart', 'Se decide quién es maestro y quién esclavo'] },
+      { c: ['Exchange', 'Se intercambian los índices (DBD)'] },
+      { c: ['Loading', 'Se piden y reciben los LSA que faltan'] },
+      { c: ['Full', 'Bases de datos idénticas: adyacencia completa'] },
+    ],
+    note: 'Atascado en Init: el Hello solo llega en un sentido. En ExStart: suele ser una MTU distinta. 2-Way es normal entre routers que no son DR ni BDR.',
+  },
+  {
+    id: 'lsa',
+    title: 'Tipos de LSA de OSPF',
+    cols: ['Tipo', 'Nombre', 'Quién lo genera'],
+    rows: [
+      { c: ['1', 'Router', 'Cada router, dentro de su área'], lesson: 'ospf' },
+      { c: ['2', 'Network', 'El DR de cada red multiacceso'] },
+      { c: ['3', 'Summary', 'El ABR: redes de otras áreas'] },
+      { c: ['4', 'ASBR Summary', 'El ABR: cómo llegar al ASBR'] },
+      { c: ['5', 'AS External', 'El ASBR: rutas externas'] },
+      { c: ['7', 'NSSA External', 'El ASBR dentro de un área NSSA'] },
+    ],
+  },
+  {
+    id: 'ospfcoste',
+    title: 'Coste OSPF por ancho de banda',
+    cols: ['Enlace', 'Referencia 100 Mb/s', 'Referencia 10 Gb/s'],
+    rows: [
+      { c: ['T1 (1,544 Mb/s)', '64', '6476'], lesson: 'ospf' },
+      { c: ['Ethernet (10 Mb/s)', '10', '1000'] },
+      { c: ['Fast Ethernet (100 Mb/s)', '1', '100'] },
+      { c: ['Gigabit (1 Gb/s)', '1', '10'] },
+      { c: ['10 Gigabit', '1', '1'] },
+    ],
+    note: 'Con la referencia por defecto, todo lo que va a 100 Mb/s o más cuesta 1. Se corrige con auto-cost reference-bandwidth, igual en todos los routers.',
+  },
+  {
+    id: 'codigos',
+    title: 'Códigos de show ip route',
+    cols: ['Código', 'Significado'],
+    rows: [
+      { c: ['C', 'Red conectada'] },
+      { c: ['L', 'IP local de la interfaz (/32)'] },
+      { c: ['S', 'Ruta estática'] },
+      { c: ['S*', 'Estática por defecto (gateway of last resort)'] },
+      { c: ['R', 'RIP'], lesson: 'rip' },
+      { c: ['D', 'EIGRP'], lesson: 'eigrp' },
+      { c: ['D EX', 'EIGRP (externa)'] },
+      { c: ['O', 'OSPF, misma área'], lesson: 'ospf' },
+      { c: ['O IA', 'OSPF, de otra área'] },
+      { c: ['O E1 / O E2', 'OSPF, externa (E2 no suma el coste interno)'] },
+      { c: ['i', 'IS-IS'] },
+      { c: ['B', 'BGP'], lesson: 'bgp' },
+    ],
+    note: 'Entre corchetes van la distancia administrativa y la métrica: [110/2].',
+  },
 ]
 
 // ── flashcards ───────────────────────────────────────────────────────
@@ -291,5 +367,15 @@ add('osi:switch', 'osi', '¿En qué capa OSI trabaja un switch?', undefined, 'Ca
 for (const r of REF_TABLES[11].rows) add(`wifi:${r.c[0].replace(/[^a-z0-9]/gi, '')}`, 'wifi', '¿Qué banda usa {s}?', { s: r.c[0] }, r.c[1])
 add('wifi:canales', 'wifi', '¿Qué canales de 2,4 GHz no se solapan?', undefined, '1, 6 y 11')
 add('wifi:wifi6', 'wifi', '¿Qué estándar es «Wi-Fi 6»?', undefined, '802.11ax')
+
+const rowsOf = (id: string) => REF_TABLES.find((t) => t.id === id)!.rows
+for (const r of rowsOf('igp')) {
+  add(`igp:m${r.c[0]}`, 'igp', '¿Qué métrica usa {p}?', { p: r.c[0] }, r.c[2])
+  add(`igp:a${r.c[0]}`, 'igp', '¿Qué algoritmo usa {p} para elegir la ruta?', { p: r.c[0] }, r.c[3])
+}
+for (const r of rowsOf('ospfestados')) add(`ospfestados:${r.c[0]}`, 'ospfestados', '¿Qué ocurre en el estado {s} de OSPF?', { s: r.c[0] }, r.c[1])
+for (const r of rowsOf('lsa')) add(`lsa:${r.c[0]}`, 'lsa', '¿Quién genera el LSA de tipo {n} ({name})?', { n: r.c[0], name: r.c[1] }, r.c[2])
+for (const r of rowsOf('ospfcoste')) add(`ospfcoste:${r.c[0].split(' (')[0].replaceAll(' ', '')}`, 'ospfcoste', '¿Qué coste OSPF tiene por defecto un enlace {e}?', { e: r.c[0] }, r.c[1])
+for (const r of rowsOf('codigos')) add(`codigos:${r.c[0].replace(/[^a-z0-9*]/gi, '')}`, 'codigos', '¿Qué significa «{c}» en show ip route?', { c: r.c[0] }, r.c[1])
 
 export const REF_CARDS: RefCard[] = CARDS

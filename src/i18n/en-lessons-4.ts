@@ -70,18 +70,21 @@ export const LESSONS_EN_4: Record<string, LessonText> = {
   rip: {
     full: 'Routing Information Protocol',
     description:
-      'RIP is the simplest routing protocol: every router sends its whole table to its neighbours every 30 seconds and measures distance in hops. A route with 16 hops means "unreachable", which limits RIP to small networks.',
-    facts: [['Layer', 'Network (routing over UDP 520)'], ['Address', '224.0.0.9 (RIPv2)'], ['Metric', 'Hops, 15 at most'], ['Updates', 'Full table every 30 s'], ['Type', 'Distance vector'], ['Specification', 'RFC 2453']],
+      'RIP is the simplest routing protocol: every router sends its whole table to its neighbours every 30 seconds and measures distance in hops. A route with 16 hops means "unreachable", which limits RIP to small networks. To avoid loops it uses split horizon, route poisoning and triggered updates.',
+    facts: [['Layer', 'Network (routing over UDP 520)'], ['Address', '224.0.0.9 (RIPv2)'], ['Metric', 'Hops, 15 at most'], ['Administrative distance', '120'], ['Updates', 'Full table every 30 s'], ['Timers', 'update 30 s · invalid 180 s · holddown 180 s · flush 240 s'], ['Against loops', 'Split horizon, poisoning and holddown'], ['Type', 'Distance vector'], ['Specification', 'RFC 2453']],
     notes: [
       'On start-up, the router asks its neighbours for their whole table.',
       'The neighbour announces it reaches 10.0.0.0/8 in 1 hop.',
-      'And it announces its local network; each adds 1 hop to what it learns.',
+      'And it announces its local network. It does not send 10.0.0.0/8 back where it learned it: that is split horizon.',
       'Every 30 s the table is repeated, even if nothing changed.',
-      'Metric 16 = unreachable: the network went down and the route is withdrawn.',
+      'The network went down: the neighbour does not wait for the 30 s and warns right away (triggered update) with metric 16 = unreachable.',
+      'The router sends it back with 16 as well (poison reverse): here split horizon is broken on purpose, so nobody believes it can get there.',
     ],
     quiz: [
       { q: 'What does the RIP metric measure?', options: ['Hops to the network', 'Bandwidth', 'Latency'], answer: 0, why: 'RIP counts routers crossed; 16 means unreachable.' },
       { q: 'How often does RIP send its table?', options: ['Every 30 s', 'Every hour', 'Only at start-up'], answer: 0, why: 'It sends the full table every 30 seconds.' },
+      { q: 'What does split horizon prevent?', options: ['Announcing a route out of the interface it was learned on', 'Having more than 15 routes', 'Using different masks'], answer: 0, why: 'That way a neighbour never believes you have another path to a network you learned from it.' },
+      { q: 'If RIP and OSPF offer the same network, which one is installed by default?', options: ['RIP, if it has fewer hops', 'OSPF, by its administrative distance (110 < 120)', 'Both'], answer: 1, why: 'Between different protocols the administrative distance decides; metrics are not compared.' },
     ],
   },
   gre: {

@@ -99,21 +99,25 @@ export const MORE_PROTOCOLS_3: Protocol[] = [
     full: 'Protocolo de información de enrutamiento',
     layer: 3,
     description:
-      'RIP es el protocolo de enrutamiento más sencillo: cada router envía a sus vecinos su tabla entera cada 30 segundos y cuenta la distancia en saltos. Una ruta con 16 saltos significa «inalcanzable», lo que limita RIP a redes pequeñas.',
+      'RIP es el protocolo de enrutamiento más sencillo: cada router envía a sus vecinos su tabla entera cada 30 segundos y cuenta la distancia en saltos. Una ruta con 16 saltos significa «inalcanzable», lo que limita RIP a redes pequeñas. Para evitar bucles usa horizonte dividido, ruta envenenada y actualizaciones inmediatas.',
     facts: [
       ['Capa', 'Red (enrutamiento sobre UDP 520)'],
       ['Dirección', '224.0.0.9 (RIPv2)'],
       ['Métrica', 'Saltos, máximo 15'],
+      ['Distancia administrativa', '120'],
       ['Actualizaciones', 'Tabla completa cada 30 s'],
+      ['Temporizadores', 'update 30 s · invalid 180 s · holddown 180 s · flush 240 s'],
+      ['Contra los bucles', 'Horizonte dividido, envenenamiento y holddown'],
       ['Tipo', 'Vector de distancias'],
       ['Especificación', 'RFC 2453'],
     ],
     packets: [
       { t: 0, from: 'router', to: 'core', proto: 'RIP', info: 'Petición: tabla completa', size: '66 B', kind: 'req', note: 'Al arrancar, el router pide a sus vecinos toda su tabla.', dstIp: '224.0.0.9' },
       { t: 0.01, from: 'core', to: 'router', proto: 'RIP', info: 'Respuesta 10.0.0.0/8 métrica 1', size: '66 B', kind: 'res', note: 'El vecino anuncia que llega a 10.0.0.0/8 en 1 salto.', dstIp: '224.0.0.9' },
-      { t: 0.02, from: 'router', to: 'core', proto: 'RIP', info: 'Respuesta 192.168.1.0/24 métrica 1', size: '66 B', kind: 'res', note: 'Y él anuncia su red local; cada uno suma 1 salto a lo que aprende.', dstIp: '224.0.0.9' },
+      { t: 0.02, from: 'router', to: 'core', proto: 'RIP', info: 'Respuesta 192.168.1.0/24 métrica 1', size: '66 B', kind: 'res', note: 'Y él anuncia su red local. No devuelve 10.0.0.0/8 por donde la aprendió: es el horizonte dividido (split horizon).', dstIp: '224.0.0.9' },
       { t: 30, from: 'core', to: 'router', proto: 'RIP', info: 'Respuesta 10.0.0.0/8 métrica 1', size: '66 B', kind: 'ctrl', note: 'Cada 30 s se repite la tabla, aunque nada haya cambiado.', dstIp: '224.0.0.9' },
-      { t: 47, from: 'core', to: 'router', proto: 'RIP', info: 'Respuesta 10.0.0.0/8 métrica 16', size: '66 B', kind: 'err', note: 'Métrica 16 = inalcanzable: la red se ha caído y se retira la ruta.', dstIp: '224.0.0.9' },
+      { t: 47, from: 'core', to: 'router', proto: 'RIP', info: 'Respuesta 10.0.0.0/8 métrica 16', size: '66 B', kind: 'err', note: 'La red se ha caído: el vecino no espera a los 30 s y avisa ya (actualización inmediata) con métrica 16 = inalcanzable.', dstIp: '224.0.0.9' },
+      { t: 47.1, from: 'router', to: 'core', proto: 'RIP', info: 'Respuesta 10.0.0.0/8 métrica 16', size: '66 B', kind: 'err', note: 'El router la devuelve también con 16 (envenenamiento inverso): aquí la regla del horizonte dividido se salta a propósito, para que nadie crea que él llega.', dstIp: '224.0.0.9' },
     ],
   },
   {

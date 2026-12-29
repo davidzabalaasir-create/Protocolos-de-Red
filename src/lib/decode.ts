@@ -165,6 +165,7 @@ const TRANSPORT: Record<string, Transport> = {
   Multicast: { kind: 'udp', port: 5000, clientPort: 5000 },
   ESP: { kind: 'ip', num: 50, label: 'ESP (50)' },
   OSPF: { kind: 'ip', num: 89, label: 'OSPF (89)' },
+  EIGRP: { kind: 'ip', num: 88, label: 'EIGRP (88)' },
   IGMP: { kind: 'ip', num: 2, label: 'IGMP (2)' },
   PPPoE: { kind: 'l2' },
   EAPOL: { kind: 'l2' },
@@ -803,7 +804,135 @@ function morePayload(w: Writer, p: Packet): boolean {
   }
 }
 
-/** Payloads that ride directly on IP (no TCP/UDP): IGMP, OSPF, ESP. */
+// ── OSPF ──
+const OSPF_ROUTER = '192.168.1.1'
+const OSPF_CORE = '10.0.0.2'
+
+/** Fletcher checksum of an LSA (RFC 2328 §12.1.7): covers everything but the age field. */
+function lsaChecksum(lsa: number[]) {
+  const data = lsa.slice(2)
+  data[14] = data[15] = 0
+  let c0 = 0
+  let c1 = 0
+  for (const b of data) {
+    c0 = (c0 + b) % 255
+    c1 = (c1 + c0) % 255
+  }
+  let x = ((data.length - 15) * c0 - c1) % 255
+  if (x <= 0) x += 255
+  let y = 510 - c0 - x
+  if (y > 255) y -= 255
+  return [x, y]
+}
+
+/** Router LSA (type 1) of either end of the lesson's link; `down`: the core has lost 10.10.10.0/24. */
+function routerLsa(who: 'router' | 'core', down = false) {
+  const rid = who === 'router' ? OSPF_ROUTER : OSPF_CORE
+  const link = (id: string, data: string, type: number) => [...ipBytes(id), ...ipBytes(data), type, 0, ...u16(1)]
+  const links = [link('10.0.0.1', who === 'router' ? '10.0.0.1' : OSPF_CORE, 2)] // transit network, named after its DR
+  if (who === 'router') links.push(link('192.168.1.0', '255.255.255.0', 3))
+  else if (!down) links.push(link('10.10.10.0', '255.255.255.0', 3))
+  const seq = 0x80000002 + (down ? 1 : 0)
+  const body = [0, 0, ...u16(links.length), ...links.flat()]
+  const lsa = [...u16(1), 0x02, 1, ...ipBytes(rid), ...ipBytes(rid), ...u32(seq), 0, 0, ...u16(20 + body.length), ...body]
+  const ck = lsaChecksum(lsa)
+  lsa[16] = ck[0]
+  lsa[17] = ck[1]
+  return { header: lsa.slice(0, 20), body, rid, seq, links: links.length }
+}
+
+function ospfPayload(w: Writer, p: Packet) {
+  const type = /Hello/.test(p.info) ? 1 : /Database/.test(p.info) ? 2 : /Request/.test(p.info) ? 3 : /Update/.test(p.info) ? 4 : 5
+  const names = ['', 'Hello', 'Database Description', 'Link State Request', 'Link State Update', 'Link State Ack']
+  const me = p.from === 'router' ? 'router' : 'core'
+  const other = me === 'router' ? 'core' : 'router'
+  const rid = me === 'router' ? OSPF_ROUTER : OSPF_CORE
+  const parts: [string, string, number[]][] = []
+  const lsaHeader = (l: ReturnType<typeof routerLsa>) => parts.push(['Cabecera LSA', `Router-LSA (1), ${l.rid}, seq ${hex2(l.seq, 8)}`, l.header])
+  if (type === 1) {
+    parts.push(['Máscara', '255.255.255.0', ipBytes('255.255.255.0')])
+    parts.push(['Intervalo hello', '10 s', u16(10)], ['Opciones', 'E (admite rutas externas)', [0x02]], ['Prioridad', '1', [1]], ['Intervalo dead', '40 s', u32(40)])
+    parts.push(['DR', '0.0.0.0 (sin elegir)', [0, 0, 0, 0]], ['BDR', '0.0.0.0 (sin elegir)', [0, 0, 0, 0]])
+    if (me === 'core') parts.push(['Vecino visto', OSPF_ROUTER, ipBytes(OSPF_ROUTER)])
+  } else if (type === 2) {
+    const flags = p.info.match(/\(([IMS, ]+)\)/)?.[1].split(', ') ?? []
+    const seq = Number(p.info.match(/seq=(\d+)/)![1])
+    parts.push(['MTU', '1500', u16(1500)], ['Opciones', 'E (admite rutas externas)', [0x02]])
+    parts.push(['Bits I / M / MS', flags.join(', ') || 'ninguno', [(flags.includes('I') ? 4 : 0) | (flags.includes('M') ? 2 : 0) | (flags.includes('MS') ? 1 : 0)]])
+    parts.push(['Número de secuencia', `${seq}`, u32(seq)])
+    if (/1 LSA/.test(p.info)) lsaHeader(routerLsa(me))
+  } else if (type === 3) {
+    const l = routerLsa(other)
+    parts.push(['Tipo de LSA', 'Router-LSA (1)', u32(1)], ['ID de estado de enlace', l.rid, ipBytes(l.rid)], ['Router que lo anuncia', l.rid, ipBytes(l.rid)])
+  } else if (type === 4) {
+    const l = routerLsa(me, /caída/.test(p.info))
+    parts.push(['Nº de LSA', '1', u32(1)])
+    lsaHeader(l)
+    parts.push(['Nº de enlaces', `${l.links}`, l.body.slice(0, 4)])
+    for (let i = 0; i < l.links; i++) {
+      const b = l.body.slice(4 + i * 12, 16 + i * 12)
+      const id = b.slice(0, 4).join('.')
+      parts.push(['Enlace', b[8] === 2 ? `red de tránsito, DR ${id}, coste ${b[11]}` : `red final ${id}/24, coste ${b[11]}`, b])
+    }
+  } else lsaHeader(routerLsa(other, p.t > 60))
+  const body = parts.flatMap((x) => x[2])
+  const len = 24 + body.length
+  const head = [2, type, ...u16(len), ...ipBytes(rid), 0, 0, 0, 0]
+  const ck = checksum([...head, 0, 0, 0, 0, ...body]) // the 8 authentication bytes are not covered
+  w.field('Versión / tipo', `OSPFv2 / ${names[type]} (${type})`, [2, type])
+  w.field('Longitud', `${len}`, u16(len))
+  w.field('ID de router', rid, ipBytes(rid))
+  w.field('Área', '0.0.0.0 (troncal)', [0, 0, 0, 0])
+  w.field('Checksum', hex2(ck) + ' ✓', u16(ck))
+  w.field('Autenticación', 'ninguna (0)', Array(10).fill(0))
+  for (const [name, value, data] of parts) w.field(name, value, data)
+}
+
+// ── EIGRP ──
+function eigrpPayload(w: Writer, p: Packet) {
+  const ops: [RegExp, number, string][] = [
+    [/^Update/, 1, 'Update'],
+    [/^Query/, 3, 'Query'],
+    [/^Reply/, 4, 'Reply'],
+    [/^ACK/, 5, 'Hello / ACK'],
+    [/^Hello/, 5, 'Hello'],
+  ]
+  const [, op, opName] = ops.find(([re]) => re.test(p.info))!
+  const init = /Init/.test(p.info) ? 1 : 0
+  const seq = Number(p.info.match(/seq=(\d+)/)?.[1] ?? 0)
+  const ack = Number(p.info.match(/ack=(\d+)/)?.[1] ?? 0)
+  const parts: [string, string, number[]][] = []
+  const route = p.info.match(/(\d+\.\d+\.\d+\.\d+)\/(\d+)/)
+  if (route) {
+    const dead = /inalcanzable/.test(p.info)
+    const dest = ipBytes(route[1]).slice(0, Math.ceil(Number(route[2]) / 8))
+    parts.push(['TLV', 'ruta interna (0x0102)', [...u16(0x0102), ...u16(25 + dest.length)]])
+    parts.push(['Siguiente salto', '0.0.0.0 (el propio emisor)', [0, 0, 0, 0]])
+    // scaled the way EIGRP carries them: delay in tens of µs × 256, 10⁷ ÷ kb/s × 256
+    parts.push(['Retardo', dead ? '0xffffffff (inalcanzable)' : '256 (10 µs)', u32(dead ? 0xffffffff : 256)])
+    parts.push(['Ancho de banda', '2560 (1 Gb/s)', u32(2560)])
+    parts.push(['MTU / saltos', '1500 / 0', [0, ...u16(1500), 0]])
+    parts.push(['Fiabilidad / carga', '255 / 1', [255, 1]], ['Reservado', '0', [0, 0]])
+    parts.push(['Red', `${route[1]}/${route[2]}`, [Number(route[2]), ...dest]])
+  } else if (/^Hello/.test(p.info)) {
+    parts.push(['TLV: parámetros', 'K1 = 1, K2 = 0, K3 = 1, K4 = 0, K5 = 0', [...u16(1), ...u16(12), 1, 0, 1, 0, 0, 0]])
+    parts.push(['Hold time', '15 s', u16(15)])
+    parts.push(['TLV: versión de software', 'IOS 15.9 / EIGRP 2.0', [...u16(4), ...u16(8), 15, 9, 2, 0]])
+  }
+  const body = parts.flatMap((x) => x[2])
+  const rest = [...u32(init), ...u32(seq), ...u32(ack), 0, 0, ...u16(100)]
+  const ck = checksum([2, op, 0, 0, ...rest, ...body])
+  w.field('Versión / opcode', `2 / ${opName} (${op})`, [2, op])
+  w.field('Checksum', hex2(ck) + ' ✓', u16(ck))
+  w.field('Flags', init ? 'Init (0x1)' : '0', u32(init))
+  w.field('Número de secuencia', `${seq}`, u32(seq))
+  w.field('Confirma la secuencia', `${ack}`, u32(ack))
+  w.field('ID de router virtual', '0', [0, 0])
+  w.field('Sistema autónomo', '100', u16(100))
+  for (const [name, value, data] of parts) w.field(name, value, data)
+}
+
+/** Payloads that ride directly on IP (no TCP/UDP): IGMP, OSPF, EIGRP, ESP. */
 function ipPayload(w: Writer, p: Packet) {
   const seed = p.info + p.t
   if (p.proto === 'IGMP') {
@@ -815,22 +944,9 @@ function ipPayload(w: Writer, p: Packet) {
     w.field('Tiempo máx. de respuesta', type === 0x11 ? '10 s' : '0', [msg[1]])
     w.field('Checksum', hex2(ck) + ' ✓', u16(ck))
     w.field('Grupo', group === '0.0.0.0' ? '0.0.0.0 (todos)' : group, ipBytes(group))
-  } else if (p.proto === 'OSPF') {
-    const type = /Hello/.test(p.info) ? 1 : /Database/.test(p.info) ? 2 : /Request/.test(p.info) ? 3 : /Update/.test(p.info) ? 4 : 5
-    const names = ['', 'Hello', 'Database Description', 'Link State Request', 'Link State Update', 'Link State Ack']
-    const rid = p.from === 'router' ? '192.168.1.1' : '10.0.0.2'
-    const body =
-      type === 1
-        ? [...ipBytes('255.255.255.0'), ...u16(10), 0x02, 1, ...u32(40), ...ipBytes('10.0.0.2'), ...ipBytes('0.0.0.0'), ...(p.from === 'core' ? ipBytes('192.168.1.1') : [])]
-        : noise(seed, type === 4 ? 140 : 40)
-    const len = 24 + body.length
-    w.field('Versión / tipo', `OSPFv2 / ${names[type]} (${type})`, [2, type])
-    w.field('Longitud', `${len}`, u16(len))
-    w.field('ID de router', rid, ipBytes(rid))
-    w.field('Área', '0.0.0.0 (troncal)', [0, 0, 0, 0])
-    w.field('Checksum / autenticación', 'sin autenticación', [...noise(seed + 'ck', 2), 0, 0, ...Array(8).fill(0)])
-    w.field(type === 1 ? 'Hello: máscara, intervalos, DR, vecinos' : 'LSA', type === 1 ? 'máscara /24, hello 10 s, dead 40 s' : names[type], body)
-  } else if (p.proto === 'VRRP') {
+  } else if (p.proto === 'OSPF') ospfPayload(w, p)
+  else if (p.proto === 'EIGRP') eigrpPayload(w, p)
+  else if (p.proto === 'VRRP') {
     const prio = Number(p.info.match(/prioridad (\d+)/)?.[1] ?? 100)
     const msg = [0x31, 1, prio, 1, 0x00, 100, 0, 0, ...ipBytes('192.168.1.254')]
     const ck = checksum(msg)
@@ -1267,10 +1383,11 @@ export function decodePacket(p: Packet, opts: { full?: boolean } = {}): Frame {
   const ipStart = w.pos()
   const protoNum = tr.kind === 'tcp' ? 6 : tr.kind === 'udp' ? 17 : tr.kind === 'ip' ? tr.num : 1
   const protoTxt = tr.kind === 'tcp' ? 'TCP (6)' : tr.kind === 'udp' ? 'UDP (17)' : tr.kind === 'ip' ? tr.label : 'ICMP (1)'
-  const ttl = p.ttl ?? (p.proto === 'VRRP' ? 255 : p.proto === 'IGMP' || p.proto === 'OSPF' || p.proto === 'RIP' ? 1 : 64)
+  const ttl = p.ttl ?? (p.proto === 'VRRP' ? 255 : p.proto === 'IGMP' || p.proto === 'OSPF' || p.proto === 'EIGRP' || p.proto === 'RIP' ? 1 : 64)
   w.begin('ip', 'IPv4')
   w.field('Versión / IHL', '4 / 20 bytes', [0x45])
-  w.field('DSCP / ECN', p.proto === 'OSPF' ? 'CS6 (control de red)' : '0', [p.proto === 'OSPF' ? 0xc0 : 0])
+  const routing = p.proto === 'OSPF' || p.proto === 'EIGRP'
+  w.field('DSCP / ECN', routing ? 'CS6 (control de red)' : '0', [routing ? 0xc0 : 0])
   const lenAt = w.pos()
   w.field('Longitud total', '', [0, 0])
   const ipId = frag ? 0x1c46 : hash(p.info + p.t) & 0xffff

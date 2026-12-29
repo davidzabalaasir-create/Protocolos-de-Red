@@ -103,6 +103,10 @@ export const nodeLabel = (lang: Lang, id: NodeId, es: string) => (lang === 'en' 
 
 /** Literal phrase swaps for the packet "Info" column (the decoder keeps reading the Spanish original). */
 const INFO_EN: [string, string][] = [
+  ['Hello área', 'Hello area'],
+  ['red caída)', 'network down)'],
+  [' ruta ', ' route '],
+  [' inalcanzable', ' unreachable'],
   ['Hello estado activo', 'Hello state active'],
   ['Hello estado standby', 'Hello state standby'],
   ['(nuevo activo)', '(new active)'],

@@ -364,6 +364,8 @@ export const LESSONS_EN_1: Record<string, LessonText> = {
       ['Transport', 'TCP'],
       ['Messages', 'OPEN, UPDATE, KEEPALIVE, NOTIFICATION'],
       ['Decision', 'By policy and AS_PATH'],
+      ['eBGP / iBGP', 'Between different ASes / inside the same AS'],
+      ['Administrative distance', '20 (eBGP) · 200 (iBGP)'],
       ['Specification', 'RFC 4271'],
     ],
     notes: [
@@ -378,6 +380,8 @@ export const LESSONS_EN_1: Record<string, LessonText> = {
     quiz: [
       { q: 'What does an UPDATE message announce?', options: ['Routes to address blocks', 'The time', 'A domain name'], answer: 0, why: 'UPDATE announces (or withdraws) prefixes with attributes such as AS_PATH.' },
       { q: 'What happens if no KEEPALIVE arrives within the hold time?', options: ['Nothing', 'The session drops and its routes are withdrawn', 'Speed doubles'], answer: 1, why: 'When the hold time expires the neighbour is considered down.' },
+      { q: 'Which administrative distances do eBGP and iBGP have on Cisco?', options: ['110 and 120', '20 and 200', '90 and 170'], answer: 1, why: 'Routes from another AS (eBGP, 20) are preferred over the IGPs; routes from inside the same AS (iBGP, 200) are not.' },
+      { q: 'How does BGP avoid loops between autonomous systems?', options: ['With a 15-hop maximum', 'It drops routes whose AS_PATH already contains its own AS', 'With STP'], answer: 1, why: 'If a router sees its own AS number in the AS_PATH, the route already went through it and is ignored.' },
     ],
   },
   wireguard: {

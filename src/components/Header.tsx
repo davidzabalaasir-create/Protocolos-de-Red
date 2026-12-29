@@ -1,4 +1,4 @@
-import { BookMarked, Boxes, Menu, Moon, Network, SquareTerminal, Sun } from 'lucide-react'
+import { BookMarked, Boxes, Menu, Moon, Network, SquareTerminal, Sun, Waypoints } from 'lucide-react'
 import { memo } from 'react'
 import { setLang, useLang, useT } from '../i18n'
 import { appLinkClick, prefetchSection } from '../lib/nav'
@@ -44,6 +44,18 @@ export const Header = memo(function Header({ theme, onTheme, onOpenMenu }: Props
       >
         <Network aria-hidden className="size-4" />
         {t('Subneteo')}
+      </a>
+
+      <a
+        href="/enrutamiento/"
+        onClick={appLinkClick}
+        onPointerEnter={prefetchSection('enrutamiento')}
+        onFocus={prefetchSection('enrutamiento')}
+        aria-current={typeof location !== 'undefined' && location.pathname.startsWith('/enrutamiento') ? 'page' : undefined}
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line-strong bg-panel px-3 text-sm font-bold shadow-sm hover:border-accent hover:bg-panel-2 aria-[current]:border-accent aria-[current]:bg-accent aria-[current]:text-accent-fg"
+      >
+        <Waypoints aria-hidden className="size-4" />
+        {t('Enrutamiento')}
       </a>
 
       <a

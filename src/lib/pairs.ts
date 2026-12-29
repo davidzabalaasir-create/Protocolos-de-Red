@@ -30,5 +30,7 @@ const PAIRS: Record<string, string> = {
   tls: 'https',
   mdns: 'dns',
   vrrp: 'ospf',
+  eigrp: 'ospf',
+  bgp: 'ospf',
 }
 export const partnerOf = (id: string) => PAIRS[id] ?? (id === 'tcp' ? 'udp' : 'tcp')

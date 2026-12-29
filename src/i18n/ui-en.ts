@@ -1,8 +1,10 @@
 /** Spanish UI string → English. Keys are the exact Spanish text used in components. */
 import { UI_EN_REF } from './ui-en-ref'
+import { UI_EN_ROUTING } from './ui-en-routing'
 
 export const UI_EN: Record<string, string> = {
   ...UI_EN_REF,
+  ...UI_EN_ROUTING,
   'Cargando…': 'Loading…',
   // header
   'Abrir lista de protocolos': 'Open protocol list',

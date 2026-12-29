@@ -65,6 +65,8 @@ export const QUIZ: Record<string, Question[]> = {
   bgp: [
     { q: '¿Qué anuncia un mensaje UPDATE?', options: ['Rutas hacia bloques de direcciones', 'La hora', 'Un nombre de dominio'], answer: 0, why: 'UPDATE anuncia (o retira) prefijos con sus atributos como AS_PATH.' },
     { q: '¿Qué pasa si no llegan KEEPALIVE durante el hold time?', options: ['Nada', 'La sesión se cae y se retiran sus rutas', 'Se duplica la velocidad'], answer: 1, why: 'Al expirar el hold time el vecino se considera caído.' },
+    { q: '¿Qué distancias administrativas tienen eBGP e iBGP en Cisco?', options: ['110 y 120', '20 y 200', '90 y 170'], answer: 1, why: 'Lo aprendido de otro AS (eBGP, 20) se prefiere a los IGP; lo aprendido dentro del propio AS (iBGP, 200), no.' },
+    { q: '¿Cómo evita BGP los bucles entre sistemas autónomos?', options: ['Con un máximo de 15 saltos', 'Descarta las rutas cuyo AS_PATH ya contiene su propio AS', 'Con STP'], answer: 1, why: 'Si un router ve su número de AS en el AS_PATH, la ruta ya pasó por él y la ignora.' },
   ],
   wireguard: [
     { q: '¿Cuántos mensajes tiene el saludo de WireGuard?', options: ['2', '4', '6'], answer: 0, why: 'Initiation y Response: un solo viaje de ida y vuelta.' },
@@ -157,6 +159,9 @@ export const QUIZ: Record<string, Question[]> = {
   ospf: [
     { q: '¿Qué algoritmo usa OSPF para calcular rutas?', options: ['Dijkstra (camino más corto)', 'Ordenación burbuja', 'Distancia en saltos de RIP'], answer: 0, why: 'Cada router calcula el árbol de caminos más cortos.' },
     { q: '¿A qué dirección envía OSPF sus Hello?', options: ['224.0.0.5', '255.255.255.255', '8.8.8.8'], answer: 0, why: 'Es el grupo multicast de todos los routers OSPF.' },
+    { q: 'Con la referencia por defecto, ¿qué coste OSPF tiene un enlace de 10 Mb/s?', options: ['1', '10', '100'], answer: 1, why: 'Coste = 100 Mb/s ÷ 10 Mb/s = 10.' },
+    { q: '¿Qué NO tiene que coincidir para que dos routers sean vecinos OSPF?', options: ['El área', 'Los temporizadores hello y dead', 'El número de proceso (router ospf 1)'], answer: 2, why: 'El número de proceso es local. Área, máscara, temporizadores y autenticación sí deben coincidir, y el router-id debe ser distinto.' },
+    { q: '¿En qué estado está una adyacencia OSPF terminada?', options: ['2-Way', 'Exchange', 'Full'], answer: 2, why: 'Full indica bases de datos idénticas. Entre dos routers que no son DR ni BDR, quedarse en 2-Way es normal.' },
   ],
   ethernet: [
     { q: '¿Qué hace un switch con una trama a una MAC desconocida?', options: ['La descarta', 'La inunda por todos los puertos', 'La devuelve'], answer: 1, why: 'Inunda y aprende el puerto cuando llega la respuesta.' },
@@ -237,6 +242,8 @@ export const QUIZ: Record<string, Question[]> = {
   rip: [
     { q: '¿Qué mide la métrica de RIP?', options: ['Saltos hasta la red', 'El ancho de banda', 'La latencia'], answer: 0, why: 'RIP cuenta routers atravesados; 16 significa inalcanzable.' },
     { q: '¿Cada cuánto envía RIP su tabla?', options: ['Cada 30 s', 'Cada hora', 'Solo al arrancar'], answer: 0, why: 'Envía la tabla completa cada 30 segundos.' },
+    { q: '¿Qué impide el horizonte dividido (split horizon)?', options: ['Anunciar una ruta por la interfaz por la que se aprendió', 'Tener más de 15 rutas', 'Usar máscaras distintas'], answer: 0, why: 'Así un vecino no cree que tú tienes otro camino hacia una red que aprendiste de él.' },
+    { q: 'Si RIP y OSPF ofrecen la misma red, ¿cuál se instala por defecto?', options: ['RIP, si tiene menos saltos', 'OSPF, por su distancia administrativa (110 < 120)', 'Las dos'], answer: 1, why: 'Entre protocolos distintos decide la distancia administrativa; las métricas no se comparan.' },
   ],
   gre: [
     { q: '¿Qué hace GRE con el paquete original?', options: ['Lo mete entero dentro de otro paquete IP', 'Lo cifra', 'Lo comprime'], answer: 0, why: 'GRE encapsula; para cifrar se combina con IPsec.' },
@@ -289,5 +296,11 @@ export const QUIZ: Record<string, Question[]> = {
   acl: [
     { q: '¿Qué ocurre con un paquete que no encaja en ninguna regla de la ACL?', options: ['Se permite', 'Se descarta por el deny implícito del final', 'Se reenvía al administrador'], answer: 1, why: 'Toda ACL termina en un deny any implícito: lo que no esté permitido explícitamente, se descarta.' },
     { q: '¿Qué comprueba una ACL estándar (1–99)?', options: ['Solo la IP de origen', 'IPs, protocolo y puertos', 'La MAC de origen'], answer: 0, why: 'Las estándar solo miran la IP de origen; por eso se colocan cerca del destino. Las extendidas (100–199) miran mucho más.' },
+  ],
+  eigrp: [
+    { q: '¿Qué usa EIGRP por defecto para calcular su métrica?', options: ['Los saltos', 'El ancho de banda mínimo y el retardo acumulado', 'La carga y la fiabilidad'], answer: 1, why: 'Con las K por defecto (K1 = K3 = 1) solo cuentan el ancho de banda más bajo del camino y la suma de retardos.' },
+    { q: '¿Cuándo es un vecino sucesor factible?', options: ['Cuando su distancia anunciada (RD) es menor que mi distancia factible (FD)', 'Cuando tiene la IP más alta', 'Siempre que esté en el mismo AS'], answer: 0, why: 'Si está más cerca del destino que yo, su camino no puede pasar por mí: es una reserva sin bucles.' },
+    { q: '¿Qué hace EIGRP si cae la ruta y no hay sucesor factible?', options: ['Espera 180 s', 'Envía un Query a sus vecinos', 'Cambia a RIP'], answer: 1, why: 'La ruta pasa a estado activo y pregunta; cuando todos contestan (Reply), DUAL decide.' },
+    { q: '¿Qué distancia administrativa tiene una ruta EIGRP interna?', options: ['90', '110', '170'], answer: 0, why: '90 para las internas, 170 para las externas (redistribuidas) y 5 para el resumen local.' },
   ],
 }
