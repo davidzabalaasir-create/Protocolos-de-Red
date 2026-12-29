@@ -1,4 +1,4 @@
-import { BookMarked, CircleCheck, GraduationCap, Network, Route, SquareTerminal } from 'lucide-react'
+import { BookMarked, CircleCheck, GraduationCap, Network, Route, SquareTerminal, Waypoints } from 'lucide-react'
 import { memo } from 'react'
 import { OSI_LAYERS, PROTOCOLS } from '../data/protocols'
 import { QUIZ_COUNT } from '../data/quiz-count'
@@ -69,6 +69,15 @@ export const ProtocolList = memo(function ProtocolList({ layer, currentId, progr
         >
           <Network aria-hidden className="size-4" />
           {t('Calculadora de subredes')}
+        </a>
+        <a
+          href="/enrutamiento/"
+          onClick={appLinkClick}
+          onPointerEnter={prefetchSection('enrutamiento')}
+          className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-line-strong bg-panel px-4 text-sm font-bold shadow-sm hover:border-accent hover:bg-panel-2"
+        >
+          <Waypoints aria-hidden className="size-4" />
+          {t('Enrutamiento dinámico')}
         </a>
         <a
           href="/referencia/"

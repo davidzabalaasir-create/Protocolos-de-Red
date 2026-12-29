@@ -1,7 +1,7 @@
 import { tcpHandshake } from './helpers'
 import type { Protocol } from './protocols'
 
-/** Lessons added for the CCNA syllabus: first-hop redundancy, EtherChannel, inter-VLAN routing, port security and ACLs. */
+/** Lessons added for the CCNA syllabus: first-hop redundancy, EtherChannel, inter-VLAN routing, port security, ACLs and EIGRP. */
 export const CCNA_PROTOCOLS: Protocol[] = [
   {
     id: 'hsrp',
@@ -112,6 +112,38 @@ export const CCNA_PROTOCOLS: Protocol[] = [
       { t: 0, from: 'pc2', to: 'web', proto: 'TCP', info: '51023 → 23 [SYN] Seq=0', size: '66 B', kind: 'req', note: 'El equipo de la VLAN 20 intenta abrir Telnet hacia fuera. En G0/1 del router hay una ACL extendida: deny tcp 192.168.20.0 0.0.0.255 any eq 23.' },
       { t: 0.003, from: 'router', to: 'pc2', proto: 'ICMP', info: 'Destination Unreachable (comunicación prohibida por filtro)', size: '70 B', kind: 'err', note: 'La regla deny encaja y el router descarta el SYN avisando con ICMP tipo 3 código 13. Con «no ip unreachables» ni siquiera avisaría.' },
       ...tcpHandshake('web', 443, 0.05),
+    ],
+  },
+  {
+    id: 'eigrp',
+    name: 'EIGRP',
+    full: 'Enrutamiento avanzado de Cisco',
+    layer: 3,
+    description:
+      'EIGRP es un vector distancia avanzado: solo habla cuando algo cambia, calcula su métrica con el ancho de banda y el retardo, y guarda rutas de reserva. Su algoritmo, DUAL, usa al instante el sucesor factible si la ruta principal cae; si no hay ninguno, pregunta a sus vecinos.',
+    facts: [
+      ['Capa', 'Red (capa 3)'],
+      ['Protocolo IP', '88'],
+      ['Multicast', '224.0.0.10'],
+      ['Algoritmo', 'DUAL (sucesor y sucesor factible)'],
+      ['Métrica', '256 × (10⁷ ÷ kb/s mínimo + retardo ÷ 10)'],
+      ['Distancia administrativa', '90 (interna) · 170 (externa) · 5 (resumen)'],
+      ['Temporizadores', 'hello 5 s · hold 15 s'],
+      ['Vecinos', 'Mismo número de AS, mismas K y misma subred'],
+      ['Especificación', 'RFC 7868 (nació propietario de Cisco)'],
+    ],
+    packets: [
+      { t: 0, from: 'router', to: 'core', proto: 'EIGRP', info: 'Hello AS 100', size: '74 B', kind: 'ctrl', note: 'Cada 5 s, un saludo con los valores K y el hold time. No necesita confirmación.', srcIp: '10.0.0.1', dstIp: '224.0.0.10' },
+      { t: 0.5, from: 'core', to: 'router', proto: 'EIGRP', info: 'Hello AS 100', size: '74 B', kind: 'ctrl', note: 'Coinciden el AS y las K: ya son vecinos. A diferencia de OSPF, los temporizadores pueden ser distintos.', dstIp: '224.0.0.10' },
+      { t: 0.51, from: 'core', to: 'router', proto: 'EIGRP', info: 'Update Init seq=1', size: '54 B', kind: 'req', note: 'Un Update vacío con el bit Init: «empecemos, te voy a pasar mi tabla». Viaja con RTP, el transporte fiable propio de EIGRP.', dstIp: '10.0.0.1' },
+      { t: 0.52, from: 'router', to: 'core', proto: 'EIGRP', info: 'ACK ack=1', size: '54 B', kind: 'ctrl', note: 'El ACK es un Hello vacío con el número de secuencia que confirma.', srcIp: '10.0.0.1' },
+      { t: 0.53, from: 'core', to: 'router', proto: 'EIGRP', info: 'Update seq=2 ruta 10.10.10.0/24', size: '82 B', kind: 'res', note: 'Anuncia la red con su ancho de banda mínimo y su retardo, no con un número de saltos. El router calcula: 256 × (10 + 2) = 3072.', dstIp: '10.0.0.1' },
+      { t: 0.54, from: 'router', to: 'core', proto: 'EIGRP', info: 'ACK ack=2', size: '54 B', kind: 'ctrl', note: 'Confirmado. La ruta entra en la tabla de topología y, como sucesor, en la de enrutamiento: D 10.10.10.0/24 [90/3072].', srcIp: '10.0.0.1' },
+      { t: 0.55, from: 'router', to: 'core', proto: 'EIGRP', info: 'Update seq=1 ruta 192.168.1.0/24', size: '82 B', kind: 'res', note: 'Y anuncia la suya. A partir de aquí solo se envían cambios, no la tabla entera.', srcIp: '10.0.0.1' },
+      { t: 0.56, from: 'core', to: 'router', proto: 'EIGRP', info: 'ACK ack=1', size: '54 B', kind: 'ctrl', note: 'Los dos han convergido en medio segundo.', dstIp: '10.0.0.1' },
+      { t: 60, from: 'core', to: 'router', proto: 'EIGRP', info: 'Query seq=3 ruta 10.10.10.0/24 inalcanzable', size: '82 B', kind: 'err', note: 'La red cae y el núcleo no tiene sucesor factible: la ruta pasa a «activa» y pregunta a sus vecinos si conocen otro camino.', dstIp: '224.0.0.10' },
+      { t: 60.01, from: 'router', to: 'core', proto: 'EIGRP', info: 'Reply seq=2 ack=3 ruta 10.10.10.0/24 inalcanzable', size: '82 B', kind: 'res', note: 'El router tampoco: contesta con retardo infinito y borra la ruta. Con un sucesor factible no habría hecho falta preguntar.', srcIp: '10.0.0.1' },
+      { t: 60.02, from: 'core', to: 'router', proto: 'EIGRP', info: 'ACK ack=2', size: '54 B', kind: 'ctrl', note: 'Han respondido todos los vecinos: la ruta vuelve a «pasiva» (estable) y desaparece.', dstIp: '10.0.0.1' },
     ],
   },
 ]

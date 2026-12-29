@@ -3,6 +3,7 @@ import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Plugin } from 'vite'
 import { OSI_LAYERS, PROTOCOLS } from '../src/data/protocols'
+import { TOPICS } from '../src/data/routing'
 import { SITE } from '../src/lib/site'
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -69,6 +70,19 @@ export function prerenderLessons(): Plugin {
 </main>`,
       )
 
+      writePage(
+        'enrutamiento',
+        `${SITE}/enrutamiento/`,
+        'Enrutamiento dinámico: RIP, OSPF, EIGRP, BGP y distancias administrativas · Protocolos de Red',
+        'Aprende enrutamiento dinámico con un simulador de RIP, OSPF y EIGRP, un laboratorio de distancias administrativas y ejercicios con la solución explicada.',
+        `<main>
+<h1>Enrutamiento dinámico y distancias administrativas</h1>
+${TOPICS.map((x) => `<h2>${esc(x.label.es)}</h2>\n<p>${esc(x.intro.es)}</p>\n${x.blocks.map((b) => `<h3>${esc(b.title.es)}</h3>\n<ul>${b.items.map((i) => `<li>${esc(i.es)}</li>`).join('')}</ul>`).join('\n')}`).join('\n')}
+<h2>Simulador, laboratorio y ejercicios</h2>
+<p>Compara el camino que eligen RIP, OSPF y EIGRP en una red de cinco routers, corta enlaces, y comprueba qué ruta gana según el prefijo, la distancia administrativa y la métrica.</p>
+<p>Parte de <a href="/">Protocolos de Red</a>.</p>
+</main>`,
+      )
 
       writePage(
         'referencia',
@@ -91,9 +105,9 @@ export function prerenderLessons(): Plugin {
         'Practica show ip route, show ip interface brief, show vlan brief, show mac address-table, ping y la configuración básica sobre la red de las lecciones, con retos guiados.',
         `<main>
 <h1>Consola: practica los comandos de router y switch</h1>
-<p>Un terminal al estilo Cisco IOS sobre la misma red de las lecciones: show ip interface brief, show ip route, show arp, show mac address-table, show vlan brief, ping, traceroute y configuración básica (hostname, interfaces, VLANs).</p>
+<p>Un terminal al estilo Cisco IOS sobre la misma red de las lecciones: show ip interface brief, show ip route, show arp, show mac address-table, show vlan brief, ping, traceroute, configuración básica (hostname, interfaces, VLANs) y enrutamiento (rutas estáticas, OSPF, RIP y EIGRP).</p>
 <h2>Retos guiados</h2>
-<p>Ocho retos para aprender a moverte por los modos, leer las tablas del router y del switch y crear una VLAN.</p>
+<p>Doce retos para aprender a moverte por los modos, leer las tablas del router y del switch, crear una VLAN y configurar OSPF.</p>
 <p>Parte de <a href="/">Protocolos de Red</a>.</p>
 </main>`,
       )
@@ -118,7 +132,7 @@ export function prerenderLessons(): Plugin {
 </main>`,
       )
 
-      const urls = ['', 'subneteo/', 'referencia/', 'consola/', 'privacidad/', ...PROTOCOLS.map((p) => `${p.id}/`)]
+      const urls = ['', 'subneteo/', 'enrutamiento/', 'referencia/', 'consola/', 'privacidad/', ...PROTOCOLS.map((p) => `${p.id}/`)]
       writeFileSync(
         join(outDir, 'sitemap.xml'),
         `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}/${u}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`,
@@ -126,6 +140,7 @@ export function prerenderLessons(): Plugin {
       // each section page downloads its own code in parallel with the main bundle (no wait, no blank page)
       for (const [dir, prefix] of [
         ['subneteo', 'SubnetApp-'],
+        ['enrutamiento', 'RoutingApp-'],
         ['referencia', 'RefApp-'],
         ['consola', 'ConsoleApp-'],
       ] as const) {

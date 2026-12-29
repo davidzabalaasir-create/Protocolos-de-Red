@@ -63,12 +63,43 @@ describe('decodificador', () => {
         expect(sum16([...pseudo, ...seg]), proto === 6 ? 'checksum TCP' : 'checksum UDP').toBe(0)
         if (proto === 17) expect((seg[4] << 8) | seg[5], 'longitud UDP').toBe(seg.length)
       } else if (proto === 1 || proto === 2) expect(sum16(seg), proto === 1 ? 'checksum ICMP' : 'checksum IGMP').toBe(0)
+      else if (proto === 88) expect(sum16(seg), 'checksum EIGRP').toBe(0)
+      else if (proto === 89) {
+        expect((seg[2] << 8) | seg[3], 'longitud OSPF').toBe(seg.length)
+        expect(sum16([...seg.slice(0, 16), ...seg.slice(24)]), 'checksum OSPF').toBe(0) // authentication excluded
+      }
     } else if (ethertype === 0x86dd) {
       const plen = (b[ip + 4] << 8) | b[ip + 5]
       expect(plen, 'longitud de carga IPv6').toBe(b.length - ip - 40)
       const pseudo = [...b.slice(ip + 8, ip + 40), 0, 0, plen >> 8, plen & 0xff, 0, 0, 0, b[ip + 6]]
       expect(sum16([...pseudo, ...b.slice(ip + 40)]), 'checksum ICMPv6').toBe(0)
     }
+  })
+})
+
+describe('lecciones de enrutamiento', () => {
+  const routing = all.filter((x) => ['ospf', 'eigrp', 'rip'].includes(x.proto.id))
+
+  it.each(routing.map((x) => [x.name, x] as const))('el tamaño mostrado es el real: %s', (_, { pk }) => {
+    expect(`${decodePacket(pk, { full: true }).bytes.length} B`).toBe(pk.size)
+  })
+
+  it('los LSA llevan un checksum Fletcher válido', () => {
+    let seen = 0
+    for (const { pk } of routing.filter((x) => /Link State Update/.test(x.pk.info))) {
+      const b = decodePacket(pk, { full: true }).bytes
+      const lsa = b.slice(14 + 20 + 24 + 4)
+      expect((lsa[18] << 8) | lsa[19], 'longitud del LSA').toBe(lsa.length)
+      let c0 = 0
+      let c1 = 0
+      for (const x of lsa.slice(2)) {
+        c0 = (c0 + x) % 255
+        c1 = (c1 + c0) % 255
+      }
+      expect([c0, c1]).toEqual([0, 0])
+      seen++
+    }
+    expect(seen).toBe(2)
   })
 })
 
@@ -129,7 +160,9 @@ describe('textos de la interfaz', () => {
     const { readFileSync, readdirSync } = await import('node:fs')
     const { UI_EN } = await import('../i18n/ui-en')
     const dir = new URL('../components/', import.meta.url)
-    const files = [...readdirSync(dir).filter((f) => f.endsWith('.tsx')).map((f) => new URL(f, dir)), new URL('../App.tsx', import.meta.url)]
+    const routing = new URL('routing/', dir)
+    const tsx = (d: URL) => readdirSync(d).filter((f) => f.endsWith('.tsx')).map((f) => new URL(f, d))
+    const files = [...tsx(dir), ...tsx(routing), new URL('../App.tsx', import.meta.url)]
     const missing: string[] = []
     for (const f of files)
       for (const m of readFileSync(f, 'utf8').matchAll(/\bt\('((?:[^'\\]|\\.)*)'/g)) if (!(m[1] in UI_EN)) missing.push(m[1])

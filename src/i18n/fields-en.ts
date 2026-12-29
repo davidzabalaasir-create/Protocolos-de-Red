@@ -5,6 +5,32 @@ import { NODE_EN, NODE_ES, type Lang } from './index'
 import type { NodeId } from '../data/protocols'
 
 const FIELDS_EN: Record<string, string> = {
+  // routing lessons: OSPF and EIGRP
+  'Cabecera LSA': 'LSA header',
+  'Intervalo hello': 'Hello interval',
+  'Intervalo dead': 'Dead interval',
+  Opciones: 'Options',
+  'E (admite rutas externas)': 'E (accepts external routes)',
+  '0.0.0.0 (sin elegir)': '0.0.0.0 (not elected)',
+  'Vecino visto': 'Neighbour seen',
+  'Bits I / M / MS': 'I / M / MS bits',
+  'Tipo de LSA': 'LSA type',
+  'ID de estado de enlace': 'Link state ID',
+  'Router que lo anuncia': 'Advertising router',
+  'Nº de LSA': 'Number of LSAs',
+  'Nº de enlaces': 'Number of links',
+  Enlace: 'Link',
+  'ninguna (0)': 'none (0)',
+  'ruta interna (0x0102)': 'internal route (0x0102)',
+  Retardo: 'Delay',
+  '0xffffffff (inalcanzable)': '0xffffffff (unreachable)',
+  'Ancho de banda': 'Bandwidth',
+  'MTU / saltos': 'MTU / hops',
+  'Fiabilidad / carga': 'Reliability / load',
+  'TLV: parámetros': 'TLV: parameters',
+  'TLV: versión de software': 'TLV: software version',
+  'Confirma la secuencia': 'Acknowledges sequence',
+  'Sistema autónomo': 'Autonomous system',
   // CCNA lessons: HSRP, LACP, ICMP administratively prohibited
   'Versión / opcode': 'Version / opcode',
   Autenticación: 'Authentication',
@@ -417,6 +443,8 @@ const FIELDS_EN: Record<string, string> = {
 
 /** Phrases inside values that are built from parameters (lengths, MACs, flags…). */
 const FIELD_PHRASES_EN: [RegExp, string][] = [
+  [/^red de tránsito, DR (\S+), coste (\d+)$/, 'transit network, DR $1, cost $2'],
+  [/^red final (\S+), coste (\d+)$/, 'stub network $1, cost $2'],
   [/^sistema (\S+) · clave (\d+) · puerto (\S+)( · sincronizado)?$/, 'system $1 · key $2 · port $3$4'],
   [/ · sincronizado$/, ' · in sync'],
   [/^longitud (\d+), tipo (\d+)/, 'length $1, type $2'],

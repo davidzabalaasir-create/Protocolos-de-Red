@@ -550,6 +550,8 @@ const BASE_PROTOCOLS: Protocol[] = [
       ['Transporte', 'TCP'],
       ['Mensajes', 'OPEN, UPDATE, KEEPALIVE, NOTIFICATION'],
       ['Decisión', 'Por políticas y AS_PATH'],
+      ['eBGP / iBGP', 'Entre AS distintos / dentro del mismo AS'],
+      ['Distancia administrativa', '20 (eBGP) · 200 (iBGP)'],
       ['Especificación', 'RFC 4271'],
     ],
     packets: [

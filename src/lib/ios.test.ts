@@ -123,3 +123,96 @@ describe('IOS console', () => {
     expect(RETOS.find((x) => x.id === 'vlan30')!.check({ dev: sw, cmd: 'name', args: ['Invitados'], out: '' })).toBe(true)
   })
 })
+
+describe('IOS console: routing', () => {
+  const linked = () => session(makeRouter(), 'enable', 'conf t', 'interface g0/2', 'ip address 10.0.0.1 255.255.255.0', 'no shutdown').d
+  const route = (d: Dev) => run(session(d, 'end').d, 'show ip route').out
+
+  it('the initial table has the default route, connected and local networks', () => {
+    const out = run(makeRouter(), 'show ip route').out
+    expect(out).toContain('Gateway of last resort is 198.51.100.1 to network 0.0.0.0')
+    expect(out).toContain('S*    0.0.0.0/0 [1/0] via 198.51.100.1')
+    expect(out).toContain('C        192.168.1.0/24 is directly connected, GigabitEthernet0/0')
+    expect(out).not.toContain('10.0.0.')
+    expect(run(makeRouter(), 'ping 10.0.0.2').out).toContain('0 percent')
+  })
+
+  it('OSPF: neighbour, routes, metric and reachability', () => {
+    const r = session(linked(), 'router ospf 1', 'network 10.0.0.0 0.0.0.255 area 0')
+    expect(prompt(r.d)).toBe('R1(config-router)#')
+    expect(r.out).toContain('from LOADING to FULL')
+    expect(route(r.d)).toContain('O        10.10.10.0/24 [110/2] via 10.0.0.2')
+    const d = session(r.d, 'end').d
+    expect(run(d, 'show ip ospf neighbor').out).toContain('FULL/DR')
+    expect(run(d, 'sh ip ospf int br').out).toMatch(/Gi0\/2\s+1\s+0\s+10\.0\.0\.1\/24\s+1\s+BDR\s+1\/1/)
+    expect(run(d, 'ping 10.10.10.1').out).toContain('100 percent')
+    expect(run(d, 'show run').out).toContain('router ospf 1\n network 10.0.0.0 0.0.0.255 area 0')
+    expect(run(d, 'show ip protocols').out).toContain('Routing Protocol is "ospf 1"')
+    const down = session(d, 'conf t', 'int g0/2', 'shutdown')
+    expect(down.out).toContain('FULL to DOWN')
+    expect(route(down.d)).not.toContain('10.10.10.0')
+  })
+
+  it('no adjacency with the wrong area, AS, or a passive interface', () => {
+    const none = (...cmds: string[]) => expect(route(session(linked(), ...cmds).d), cmds.join(' / ')).not.toContain('10.10.10.0')
+    none('router ospf 1', 'network 10.0.0.0 0.0.0.255 area 1')
+    none('router ospf 1', 'network 192.168.1.0 0.0.0.255 area 0')
+    none('router ospf 1', 'network 10.0.0.0 0.0.0.255 area 0', 'passive-interface g0/2')
+    none('router eigrp 7', 'network 10.0.0.0')
+    // RIP keeps listening on a passive interface
+    expect(route(session(linked(), 'router rip', 'version 2', 'network 10.0.0.0', 'passive-interface g0/2').d)).toContain('R        10.10.10.0/24 [120/1]')
+  })
+
+  it('administrative distance decides between protocols', () => {
+    let d = session(linked(), 'router rip', 'version 2', 'no auto-summary', 'network 10.0.0.0').d
+    expect(route(d)).toContain('[120/1]')
+    d = session(d, 'router ospf 1', 'network 10.0.0.0 0.0.0.255 area 0').d
+    expect(route(d)).toContain('[110/2]')
+    expect(route(d)).not.toContain('[120/1]')
+    d = session(d, 'router eigrp 100', 'network 10.0.0.0 0.0.0.255').d
+    expect(route(d)).toContain('D        10.10.10.0/24 [90/3072]')
+    // distance: RIP is made to win
+    d = session(d, 'router rip', 'distance 80').d
+    expect(route(d)).toContain('R        10.10.10.0/24 [80/1]')
+    d = session(d, 'no router rip', 'no router eigrp 100').d
+    expect(route(d)).toContain('[110/2]')
+  })
+
+  it('static and floating static routes', () => {
+    let d = session(linked(), 'ip route 10.10.10.0 255.255.255.0 10.0.0.2').d
+    expect(route(d)).toContain('S        10.10.10.0/24 [1/0] via 10.0.0.2')
+    expect(run(session(d, 'end').d, 'ping 10.10.10.1').out).toContain('100 percent')
+    d = session(d, 'no ip route 10.10.10.0 255.255.255.0 10.0.0.2').d
+    expect(route(d)).not.toContain('10.10.10.0')
+    d = session(d, 'router ospf 1', 'network 10.0.0.0 0.0.0.255 area 0', 'ip route 10.10.10.0 255.255.255.0 198.51.100.1 130').d
+    expect(route(d)).toContain('[110/2]')
+    expect(route(d)).not.toContain('[130/0]')
+    d = session(d, 'interface g0/2', 'shutdown').d
+    expect(route(d)).toContain('S        10.10.10.0/24 [130/0] via 198.51.100.1')
+    expect(run(linked(), 'ip route 10.10.10.5 255.255.255.0 10.0.0.2').out).toContain('Inconsistent')
+    // without the default route there is no Internet
+    d = session(makeRouter(), 'enable', 'conf t', 'no ip route 0.0.0.0 0.0.0.0 198.51.100.1', 'end').d
+    expect(run(d, 'show ip route').out).toContain('Gateway of last resort is not set')
+    expect(run(d, 'ping 8.8.8.8').out).toContain('0 percent')
+  })
+
+  it('routing challenges', () => {
+    const won = (id: string, d: Dev, cmd: string) => {
+      const r = run(d, cmd)
+      return RETOS.find((x) => x.id === id)!.check({ dev: r.d, cmd: r.cmd, args: r.args, out: r.out })
+    }
+    const base = session(linked(), 'end').d
+    expect(won('nucleo', makeRouter(), 'ping 10.0.0.2')).toBe(false)
+    expect(won('nucleo', base, 'ping 10.0.0.2')).toBe(true)
+    const ospf = session(base, 'conf t', 'router ospf 1', 'network 10.0.0.0 0.0.0.255 area 0', 'end').d
+    expect(won('ospf', base, 'show ip ospf neighbor')).toBe(false)
+    expect(won('ospf', ospf, 'show ip ospf neighbor')).toBe(true)
+    expect(won('ad', ospf, 'show ip route')).toBe(false)
+    expect(won('ad', session(ospf, 'conf t', 'router rip', 'network 10.0.0.0', 'end').d, 'show ip route')).toBe(true)
+    expect(won('flotante', session(ospf, 'conf t').d, 'ip route 10.10.10.0 255.255.255.0 198.51.100.1 130')).toBe(true)
+  })
+
+  it('the switch has no routing commands', () => {
+    expect(run(session(makeSwitch(), 'enable', 'conf t').d, 'router ospf 1').out).toContain('% Invalid input')
+  })
+})

@@ -1,6 +1,6 @@
 # Protocolos de Red
 
-Explorador interactivo de protocolos de red: mira cómo viajan los paquetes de **71 lecciones** (67 protocolos y 4 escenarios de fallo) paso a paso, en un diagrama de red, un diagrama de secuencia y una tabla tipo Wireshark, con **cada paquete decodificado byte a byte**.
+Explorador interactivo de protocolos de red: mira cómo viajan los paquetes de **72 lecciones** (68 protocolos y 4 escenarios de fallo) paso a paso, en un diagrama de red, un diagrama de secuencia y una tabla tipo Wireshark, con **cada paquete decodificado byte a byte**.
 
 **🌐 En vivo: https://protocolos-de-red-eight.vercel.app** (Vercel) · https://protocolos-de-red.david-zabala-asir.workers.dev (Cloudflare)
 
@@ -16,7 +16,7 @@ Explorador interactivo de protocolos de red: mira cómo viajan los paquetes de *
 | 6 · Presentación | TLS 1.3 |
 | 5 · Sesión | SOCKS5 |
 | 4 · Transporte | TCP, UDP |
-| 3 · Red | IPv4, IPv6, ICMP, Traceroute, NAT, IGMP (multicast), IPsec, GRE, OSPF, RIP, VRRP, HSRP, enrutamiento inter-VLAN, ACL, WireGuard |
+| 3 · Red | IPv4, IPv6, ICMP, Traceroute, NAT, IGMP (multicast), IPsec, GRE, OSPF, RIP, EIGRP, VRRP, HSRP, enrutamiento inter-VLAN, ACL, WireGuard |
 | 2 · Enlace | Ethernet y switches, ARP, VLAN 802.1Q, STP, EtherChannel (LACP), Port security, LLDP, PPPoE, Wi-Fi (802.11), WPA3, 802.1X / RADIUS, Wake-on-LAN, Bluetooth LE |
 
 ## Funciones
@@ -29,7 +29,7 @@ Explorador interactivo de protocolos de red: mira cómo viajan los paquetes de *
   - *Resumen*: descripción, capa, puerto, transporte y RFC.
   - *Inspector*: cada paquete construido byte a byte (Ethernet, 802.11, 802.1Q, IPv4 con fragmentación, IPv6/ICMPv6, TCP/UDP/ICMP/ARP y la carga de cada protocolo: DNS, DHCP, STUN, RTP, SMB2, Modbus, MQTT, SNMP, LDAP, RADIUS, IKEv2, ESP, OSPF, IGMP, PPPoE, EAPOL, STP…), con longitudes y checksums IPv4/IPv6/TCP/UDP/ICMP/IGMP calculados de verdad. Al pasar por un campo se resaltan sus bytes en el volcado hexadecimal.
   - *Quiz*: preguntas con explicación para cada protocolo.
-- **Progreso guardado**: una lección cuenta como completada al verla entera y acertar su quiz; el panel de protocolos muestra el avance (n/71).
+- **Progreso guardado**: una lección cuenta como completada al verla entera y acertar su quiz; el panel de protocolos muestra el avance (n/72).
 - **Flujo de paquetes**: reproducir/pausa, paso a paso, retroceder, reiniciar, velocidad 0.5×–2×, barra de progreso, botón para inspeccionar cada paquete y atajos (`Espacio`, `←`/`→`, `R`).
 - **Descarga en `.pcapng`**: cada lección se descarga como captura real que se abre en Wireshark (Ethernet, 802.11 y Bluetooth LE).
 - **Recorrido guiado** de 15 lecciones, de Ethernet a HTTP/3.
@@ -41,9 +41,10 @@ Explorador interactivo de protocolos de red: mira cómo viajan los paquetes de *
 - **Funciona sin conexión**: tras la primera visita, un service worker guarda la web y todas las lecciones.
 - **Cuenta opcional** (Clerk): con «Iniciar sesión» el progreso se guarda en tu perfil y te sigue a cualquier dispositivo; sin cuenta todo sigue funcionando igual. Se carga en segundo plano y solo si el proyecto tiene `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`. Ver [/privacidad/](https://protocolos-de-red-eight.vercel.app/privacidad/).
 - **Subneteo** (`/subneteo/`): calculadora de subredes, reparto VLSM y ejercicios con solución paso a paso.
-- **Consola de comandos** (`/consola/`): un terminal al estilo Cisco IOS sobre la red de las lecciones (show ip route, show vlan brief, show mac address-table, ping, hostname, interfaces, VLANs…), con ayuda contextual (?), autocompletado (Tab) y 8 retos guiados.
-- **Referencia CCNA** (`/referencia/`): la chuleta (puertos, distancias administrativas, rangos, cabeceras, EtherTypes, temporizadores, multicast, ICMP, máscaras, OSI y Wi-Fi) y flashcards con repaso espaciado; cada fila enlaza con su lección.
-- **Carga ligera**: el inspector, el decodificador, la descarga `.pcapng`, la comparación, el examen y el texto en inglés se descargan solo cuando se usan (~141 KB comprimidos en la primera carga, antes 197 KB).
+- **Enrutamiento** (`/enrutamiento/`): teoría de RIP, OSPF, EIGRP, BGP e IS-IS, un simulador de 5 routers para comparar qué camino elige cada protocolo al cambiar velocidades o cortar enlaces, un laboratorio de distancias administrativas y ejercicios con solución.
+- **Consola de comandos** (`/consola/`): un terminal al estilo Cisco IOS sobre la red de las lecciones (show ip route, show vlan brief, show mac address-table, ping, hostname, interfaces, VLANs, rutas estáticas, OSPF, RIP, EIGRP…), con ayuda contextual (?), autocompletado (Tab) y 12 retos guiados.
+- **Referencia CCNA** (`/referencia/`): la chuleta (puertos, distancias administrativas, rangos, cabeceras, EtherTypes, temporizadores, multicast, ICMP, máscaras, OSI, Wi-Fi, protocolos de enrutamiento, estados, LSA y costes de OSPF y códigos de show ip route) y flashcards con repaso espaciado; cada fila enlaza con su lección.
+- **Carga ligera**: el inspector, el decodificador, la descarga `.pcapng`, la comparación, el examen y el texto en inglés se descargan solo cuando se usan (~148 KB comprimidos en la primera carga, antes 197 KB).
 - **Instalable** como app en el móvil, con imagen para compartir en redes.
 - **Enlaces directos** por protocolo y paso: `/dns/`, `/tcp/#3`, `/#comparar=tcp,udp`, `/#examen`. Cada lección tiene su propia página pre-generada (título, descripción y contenido para buscadores) y hay `sitemap.xml`.
 
@@ -53,8 +54,8 @@ Explorador interactivo de protocolos de red: mira cómo viajan los paquetes de *
 npm install
 npm run dev
 npm run build
-npm test      # 1152 pruebas: decodificación, checksums, rutas, pcapng y traducciones (también del inspector)
-npm run e2e   # Playwright + axe en Chrome, Android, Safari e iPhone (180 casos)
+npm test      # 1300 pruebas: decodificación, checksums, rutas, pcapng y traducciones (también del inspector)
+npm run e2e   # Playwright + axe en Chrome, Android, Safari e iPhone (312 casos)
 ```
 
 GitHub Actions ejecuta todo en cada push, también en Firefox ([`.github/workflows/pruebas.yml`](.github/workflows/pruebas.yml)).
